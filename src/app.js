@@ -1,6 +1,6 @@
 const express = require("express");
-const connectdb = require("./config/database");
 const app = express();
+const connectdb = require("./config/database");
 const User = require("./models/user");
 
 app.use(express.json());
