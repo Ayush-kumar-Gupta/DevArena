@@ -2,6 +2,7 @@ const express = require("express");
 const app = express();
 const connectdb = require("./config/database");
 const User = require("./models/user");
+const { ReturnDocument } = require("mongodb");
 
 app.use(express.json());
 app.post("/signup", async(req, res) =>{
@@ -13,7 +14,7 @@ app.post("/signup", async(req, res) =>{
         res.send("DATA send  sucessfully");
     }
     catch (err){
-        res.status(400).send("Error saving the User" + err.message);
+        res.status(404).send("Error saving the User" + err.message);
     }
 });
 
@@ -31,7 +32,7 @@ app.get("/user", async (req, res) =>{
         }
     }
     catch (err){
-        res.status(400).send("Something went wrong");
+        res.status(400).send("Something went wrong Please try again");
     }
 });
 
@@ -67,10 +68,24 @@ app.delete("/user", async(req, res) => {
 app.patch("/user", async (req, res) => {
     const userId = req.body.userId;
     const data = req.body;
-
+    
     try {
+        const AllOWED_UPDATES = [
+        "photoUrl", 
+        "about", 
+        "gender", 
+        "age",
+        "skills",
+    ];
+    const isUpdateAllowed = Object.keys(data).every((k) =>
+    AllOWED_UPDATES.includes(k));
+    if(!isUpdateAllowed){
+        throw new Error("Update is not allowed");
+    }
         await User.findByIdAndUpdate(userId, data);
+        ReturnDocument: "after",
         res.send("User updated successfully");
+
     }
     catch (err) {
         res.status(400).send("Something went wrong");
