@@ -3,21 +3,62 @@ const app = express();
 const connectdb = require("./config/database");
 const User = require("./models/user");
 const { ReturnDocument } = require("mongodb");
+const { validateSignUpData } = require("./utils/validation");
+const bcrypt = require("bcrypt");
+
 
 app.use(express.json());
+
+
 app.post("/signup", async(req, res) =>{
     //Creatiing a new instance of the User model from the model folder
-    console.log(req.body);
-    const user = new User(req.body);
     try {
+        //validation od data
+        validateSignUpData(req);
+
+        const {password} = req.body;
+
+        // Encrypt the password
+        const passwordHash = await bcrypt.hash(password, 10);
+
+
+        const user = new User(req.body);
+
+
+
+
         await user.save();
-        res.send("DATA send  sucessfully");
+        res.send("DATA send  sucessfully!");
     }
     catch (err){
         res.status(404).send("Error saving the User" + err.message);
     }
 });
 
+app.post("/login", async(req, res) =>{
+    try{
+        const{emailId, password} = req.body;
+
+        const user = await User.findOne({emailId: emailId});
+        if(!user){
+            throw new Error("Email id is not valid")
+        }
+
+
+        const isPasswordValid = await bcrypt.compare(password)
+
+        if(isPasswordValid){
+            res.send("Login Successfull");
+        }
+        else{
+            throw new Error("Password id not correct");
+        }
+    }
+    catch{ 
+        res.status(400).send("Error" + err.message);
+
+    }
+});
 //Get user by email
 app.get("/user", async (req, res) =>{
     const userEmail = req.body.emailId;
